@@ -20,6 +20,8 @@ export interface ChordsDB extends DBSchema {
   };
 }
 
+export type AppDatabase = IDBPDatabase<ChordsDB>;
+
 type Migration = (db: IDBPDatabase<ChordsDB>) => void;
 
 const MIGRATIONS: Record<number, Migration> = {
@@ -60,4 +62,3 @@ export async function requestPersistentStorage(): Promise<boolean> {
     return false;
   }
 }
-

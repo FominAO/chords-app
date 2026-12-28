@@ -1,11 +1,120 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { AppDatabase } from './data/db';
+import { openAppDb, requestPersistentStorage } from './data/db';
+import { ensureGlobalSettings } from './data/settingsRepository';
+import { LibraryPage } from './ui/LibraryPage';
+import { SongEditPage } from './ui/SongEditPage';
+import { SongViewPage } from './ui/SongViewPage';
+import { libraryHref, useHashRoute } from './ui/router';
+
 export function App() {
+  const route = useHashRoute();
+  const [db, setDb] = useState<AppDatabase | null>(null);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let database: AppDatabase | null = null;
+
+    const boot = async () => {
+      try {
+        database = await openAppDb();
+        await ensureGlobalSettings(database);
+        void requestPersistentStorage();
+        if (!cancelled) {
+          setDb(database);
+        }
+      } catch {
+        if (!cancelled) {
+          setBootError(
+            'Не удалось открыть локальное хранилище. Проверьте, что браузер разрешает IndexedDB.',
+          );
+        }
+      }
+    };
+
+    void boot();
+
+    return () => {
+      cancelled = true;
+      database?.close();
+    };
+  }, []);
+
+  let content;
+
+  if (bootError) {
+    content = (
+      <div class="card page-message" role="alert">
+        <h1>Хранилище недоступно</h1>
+        <p>{bootError}</p>
+        <div class="message-actions">
+          <button
+            class="btn btn--primary"
+            type="button"
+            onClick={() => window.location.reload()}
+          >
+            Перезагрузить
+          </button>
+        </div>
+      </div>
+    );
+  } else if (!db) {
+    content = (
+      <div class="card page-message">
+        <p class="muted" role="status">
+          Загрузка приложения…
+        </p>
+      </div>
+    );
+  } else {
+    switch (route.name) {
+      case 'library':
+        content = <LibraryPage db={db} />;
+        break;
+      case 'song':
+        content = (
+          <SongViewPage key={route.songId} db={db} songId={route.songId} />
+        );
+        break;
+      case 'edit':
+        content = (
+          <SongEditPage key={route.songId} db={db} songId={route.songId} />
+        );
+        break;
+      case 'notFound':
+        content = (
+          <div class="card page-message">
+            <h1>Страница не найдена</h1>
+            <p>Проверьте адрес или вернитесь к списку песен.</p>
+            <div class="message-actions">
+              <a class="btn btn--primary" href={libraryHref}>
+                К песням
+              </a>
+            </div>
+          </div>
+        );
+        break;
+    }
+  }
+
   return (
-    <main class="shell">
-      <h1>Аккорды</h1>
-      <p class="lead">
-        Каркас приложения готов. Здесь появится библиотека песен с аккордами.
-      </p>
-    </main>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a class="brand" href={libraryHref}>
+            <img
+              class="brand-mark"
+              src="./icons/icon-192.png"
+              alt=""
+              width="32"
+              height="32"
+            />
+            <span>Аккорды</span>
+          </a>
+        </div>
+      </header>
+      <main class="page">{content}</main>
+    </div>
   );
 }
-
