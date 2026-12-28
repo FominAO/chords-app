@@ -6,15 +6,26 @@ This file is self-contained; no external playbook is required.
 
 ## Repo facts
 
-- `chords-app` is a greenfield local-first PWA for storing, editing, viewing, and performing
-  songs with chords. `README.md` is the approved v1 specification and the product source of truth.
-- No application code exists yet: there is no package manager, source layout, migration set, test
-  runner, build configuration, or CI. Record these facts here as soon as the scaffold is created.
-- Planned stack: Preact + TypeScript + Vite, IndexedDB, a service worker, and SVG chord diagrams.
-  Target platforms are Android Chrome/Edge and desktop Chromium; there is no backend.
-- Commands: none yet. Do not run or claim results from build/test commands that do not exist. Once
-  the scaffold exists, document the exact install, dev, build, typecheck, lint, and test commands
-  here. There is no backend service to start as a check.
+- `chords-app` is a local-first PWA for storing, editing, viewing, and performing songs with
+  chords. `README.md` is the approved v1 specification and the product source of truth.
+- The first increment is implemented: PWA scaffold, IndexedDB schema v1 and repositories, song
+  domain (keys, chord parsing/transposition, markup, sheet layout), library, song view and editor,
+  per-song view settings, and autosave. Chord diagrams, playlists UI, and JSON/Base64 import/export
+  are not implemented yet.
+- Stack: Preact 11.3.0, TypeScript 6.0.3, Vite 8.4.6, vite-plugin-pwa 2.0.0, idb 8.0.4,
+  Vitest 5.1.2, fake-indexeddb 6.2.9, and ESLint 10. Keep TypeScript on 6.0.x while
+  `typescript-eslint@8.79` requires `<6.1`. Target platforms are Android Chrome/Edge and desktop
+  Chromium; there is no backend.
+- Layout: `src/domain` (types, keys, chords, markup, sheet layout, defaults/validation),
+  `src/data` (IndexedDB schema and repositories), `src/ui` (hash router, pages, `SongSheet`,
+  markup helpers), with co-located `*.test.ts`. PWA configuration lives in `vite.config.ts`; icons
+  are in `public/icons`.
+- Commands (Node >=22.13, npm): `npm install`, `npm run dev`, `npm run build`, `npm run preview`,
+  `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:watch`, and `npm run check`
+  (typecheck → lint → tests → build). `package-lock.json` is committed. No CI exists. If npm fails
+  with ENOSPC, point `npm_config_cache`, `TMP`, and `TEMP` at a drive with free space.
+- Automated tests cover domain logic and IndexedDB repositories; there is no automated UI/E2E
+  runner yet. Manual browser smoke checks use the production preview; report what was not verified.
 - Git: `main` is the base branch; no remote is configured. Use `feat/<kebab-name>`,
   `ref/<kebab-name>`, or `fix/<kebab-name>` branches. Base new work on the branch the user names;
   otherwise use the current branch after confirming the tree is clean and the base is clear.
@@ -89,8 +100,8 @@ Technical plan only — no deliberation, no option debates unless asked. Include
 - files/modules to add or change and why; store/schema changes and the migration they need; UI
   routes/flows; affected product rules from README;
 - ordered steps; branch name; test approach; expected docs updates;
-- definition of done: the documented typecheck, lint, tests, and production build once those commands
-  exist; for docs-only work, the concrete review checks.
+- definition of done: `npm run check` passes and the relevant browser flows are verified; for
+  docs-only work, the concrete review checks.
 
 Then ask "Approve plan?" with options Approve / Revise (with notes).
 **Gate:** no implementation work before approval.
@@ -104,7 +115,7 @@ Then ask "Approve plan?" with options Approve / Revise (with notes).
   **component/integration** (IndexedDB repositories, UI state, import/export round trips), and
   **manual** (browser flows on desktop and Android-sized viewport). Each case needs an id, level,
   scenario, input, expected result, and priority (must/nice).
-- No automated test runner exists yet. Choose and add one only as part of an approved plan, then
+- Vitest is configured (`npm test`). Add a UI/E2E runner only as part of an approved plan, then
   record the command here.
 - **Gate:** test list approved before implementation. If the user declines tests, state what
   manual or static verification will be done instead.
