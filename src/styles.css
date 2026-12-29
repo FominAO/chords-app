@@ -211,10 +211,6 @@ h3 {
     opacity 0.15s ease;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--accent-soft);
-}
-
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -226,17 +222,9 @@ h3 {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.btn--primary:hover:not(:disabled) {
-  background: var(--accent-strong);
-}
-
 .btn--secondary {
   border-color: var(--line);
   background: var(--paper-strong);
-}
-
-.btn--secondary:hover:not(:disabled) {
-  border-color: var(--accent);
 }
 
 .btn--ghost {
@@ -247,10 +235,6 @@ h3 {
   color: var(--danger);
 }
 
-.btn--danger:hover:not(:disabled) {
-  background: var(--danger-soft);
-}
-
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -258,10 +242,6 @@ h3 {
   color: var(--accent-strong);
   font-weight: 650;
   text-decoration: none;
-}
-
-.back-link:hover {
-  text-decoration: underline;
 }
 
 .back-link--button {
@@ -293,16 +273,6 @@ h3 {
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--ink);
-}
-
-.icon-btn--danger:hover:not(:disabled) {
-  background: var(--danger-soft);
-  color: var(--danger);
 }
 
 .icon-btn:disabled {
@@ -580,10 +550,6 @@ input[aria-invalid='true'] {
   text-decoration: none;
 }
 
-.song-title a:hover {
-  text-decoration: underline;
-}
-
 .song-artist {
   margin: 0.2rem 0 0;
   color: var(--muted);
@@ -694,11 +660,6 @@ input[aria-invalid='true'] {
   cursor: pointer;
 }
 
-.step-btn:hover:not(:disabled) {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
 .step-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
@@ -741,10 +702,6 @@ input[aria-invalid='true'] {
   font-weight: 750;
   text-align: left;
   cursor: pointer;
-}
-
-.section-toggle:hover:not(:disabled) {
-  background: var(--accent-soft);
 }
 
 .section-toggle:disabled {
@@ -1109,6 +1066,52 @@ input[aria-invalid='true'] {
 
 .preview-section .sheet-box {
   margin-inline: 0;
+}
+
+/* Hover states are limited to devices with a real pointing device. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+  }
+
+  .btn--primary:hover:not(:disabled) {
+    background: var(--accent-strong);
+  }
+
+  .btn--secondary:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+
+  .btn--danger:hover:not(:disabled) {
+    background: var(--danger-soft);
+  }
+
+  .back-link:hover {
+    text-decoration: underline;
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .icon-btn--danger:hover:not(:disabled) {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .song-title a:hover {
+    text-decoration: underline;
+  }
+
+  .step-btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .section-toggle:hover:not(:disabled) {
+    background: var(--accent-soft);
+  }
 }
 
 /* Responsive */
