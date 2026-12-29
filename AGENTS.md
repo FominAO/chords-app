@@ -11,29 +11,34 @@ This file is self-contained; no external playbook is required.
 - Implemented: PWA scaffold, IndexedDB schema v1 and repositories, song domain (keys, chord
   parsing/transposition, markup, sheet layout), library, song view and editor, per-song view
   settings, autosave, the built-in chord library for guitar/ukulele/piano, the modal chord view
-  with SVG diagrams and piano keyboard, and per-song custom voicings with fallback rules.
-  Playlists UI, JSON/Base64 import/export, and audio are not implemented yet.
+  with SVG diagrams and piano keyboard, per-song custom voicings with fallback rules, and
+  playlists with a composition screen, saved current position, and contextual previous/next
+  navigation on song pages. JSON/Base64 import/export and audio are not implemented yet.
 - Stack: Preact 11.3.0, TypeScript 6.0.3, Vite 8.4.6, vite-plugin-pwa 2.0.0, idb 8.0.4,
   Vitest 5.1.2, fake-indexeddb 6.2.9, and ESLint 10. Keep TypeScript on 6.0.x while
   `typescript-eslint@8.79` requires `<6.1`. Target platforms are Android Chrome/Edge and desktop
   Chromium; there is no backend.
 - Layout: `src/domain` (types, keys, chords, markup, sheet layout, defaults/validation,
-  `chordLibrary.ts`, generated `builtinVoicings.ts`), `src/data` (IndexedDB schema and
-  repositories), `src/ui` (hash router, pages, `SongSheet`, markup helpers, `ChordDialog`,
+  `chordLibrary.ts`, generated `builtinVoicings.ts`, `playlist.ts`), `src/data` (IndexedDB schema
+  and repositories, including `playlistRepository.ts`), `src/ui` (hash router, pages,
+  `PlaylistsPage`, `PlaylistPage`, `SongSheet`, markup helpers, `ChordDialog`,
   `ChordVoicingEditor`, `FretDiagram`, `PianoKeyboard`), with co-located `*.test.ts`.
   `scripts/generate-builtin-voicings.mjs` is the dev-only deterministic generator for
   `builtinVoicings.ts`; do not hand-edit generated output. PWA configuration lives in
-  `vite.config.ts`; icons are in `public/icons`.
+  `vite.config.ts`; icons are in `public/icons`. The committed `docs/` directory is a generated
+  GitHub Pages build and is ignored by ESLint; do not edit it as source.
 - Commands (Node >=22.13, npm): `npm install`, `npm run dev`, `npm run build`, `npm run preview`,
   `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:watch`, and `npm run check`
   (typecheck → lint → tests → build). `package-lock.json` is committed. No CI exists. If npm fails
   with ENOSPC, point `npm_config_cache`, `TMP`, and `TEMP` at a drive with free space.
-- Automated tests (36 tests in 9 files) cover chord lookup, fallback, mutations and geometry,
-  domain logic, and IndexedDB repositories; there is no automated UI/E2E runner yet. Manual
-  browser smoke checks use the production preview; report what was not verified.
-- Git: `main` is the base branch; no remote is configured. Use `feat/<kebab-name>`,
-  `ref/<kebab-name>`, or `fix/<kebab-name>` branches. Base new work on the branch the user names;
-  otherwise use the current branch after confirming the tree is clean and the base is clear.
+- Automated tests (48 tests in 12 files) cover chord lookup, fallback, mutations and geometry,
+  playlist ordering and navigation, routing, domain logic, and IndexedDB repositories; there is
+  no automated UI/E2E runner yet. Manual browser smoke checks use the production preview; report
+  what was not verified.
+- Git: `main` is the base branch and `origin` points to the GitHub repository; do not push, merge,
+  or deploy without an explicit request. Use `feat/<kebab-name>`, `ref/<kebab-name>`, or
+  `fix/<kebab-name>` branches. Base new work on the branch the user names; otherwise use the current
+  branch after confirming the tree is clean and the base is clear.
 - Docs: `README.md` holds the product specification and, later, the implemented-product docs.
   `TASKS.md` is the future-task backlog. Keep both in step with behavior. There is no
   `CurrentVersion.md` file yet; do not assume it exists.
