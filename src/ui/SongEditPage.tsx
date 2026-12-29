@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { AppDatabase } from '../data/db';
 import { getSong, saveSong } from '../data/songRepository';
 import {
+  removeCustomVoicing,
+  setCustomVoicing,
+  type Voicing,
+} from '../domain/chordLibrary';
+import {
   MARKER_COLORS,
   MARKER_COLOR_LABELS,
   type MarkerColor,
@@ -14,11 +19,13 @@ import {
   type SongValidationErrors,
 } from '../domain/song';
 import type {
+  Instrument,
   Section,
   SectionType,
   Song,
   TimeSignature,
 } from '../domain/types';
+import { ChordDialog } from './ChordDialog';
 import {
   wrapSelectionAsChord,
   wrapSelectionWithColor,
@@ -30,6 +37,8 @@ import { SongSheet } from './SongSheet';
 interface SongEditPageProps {
   db: AppDatabase;
   songId: string;
+  instrument: Instrument;
+  onInstrumentChange: (instrument: Instrument) => Promise<void>;
 }
 
 type SaveState = 'saved' | 'pending' | 'saving' | 'invalid' | 'error';
@@ -267,12 +276,18 @@ function SectionEditor({
   );
 }
 
-export function SongEditPage({ db, songId }: SongEditPageProps) {
+export function SongEditPage({
+  db,
+  songId,
+  instrument,
+  onInstrumentChange,
+}: SongEditPageProps) {
   const [draft, setDraft] = useState<Song | null>(null);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [selectedChord, setSelectedChord] = useState<string | null>(null);
 
   const draftRef = useRef<Song | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -372,6 +387,38 @@ export function SongEditPage({ db, songId }: SongEditPageProps) {
     draftRef.current = next;
     setDraft(next);
     scheduleSave(next);
+  };
+
+  const saveCustomVoicing = (
+    token: string,
+    targetInstrument: Instrument,
+    voicing: Voicing,
+  ): boolean => {
+    updateDraft((current) => ({
+      ...current,
+      customChords: setCustomVoicing(
+        current.customChords,
+        token,
+        targetInstrument,
+        voicing,
+      ),
+    }));
+    return true;
+  };
+
+  const deleteCustomVoicing = (
+    token: string,
+    targetInstrument: Instrument,
+  ): boolean => {
+    updateDraft((current) => ({
+      ...current,
+      customChords: removeCustomVoicing(
+        current.customChords,
+        token,
+        targetInstrument,
+      ),
+    }));
+    return true;
   };
 
   useEffect(() => {
@@ -833,6 +880,7 @@ export function SongEditPage({ db, songId }: SongEditPageProps) {
                       originalKey={draft.originalKey}
                       fontSize={draft.settings.fontSize}
                       label={`Предпросмотр: ${title}`}
+                      onChordClick={setSelectedChord}
                     />
                   ) : (
                     <p class="muted">Текст пока пуст.</p>
@@ -843,6 +891,21 @@ export function SongEditPage({ db, songId }: SongEditPageProps) {
           )}
         </aside>
       </div>
+
+      {selectedChord && (
+        <ChordDialog
+          key={selectedChord}
+          sourceToken={selectedChord}
+          transpose={0}
+          originalKey={draft.originalKey}
+          customChords={draft.customChords}
+          instrument={instrument}
+          onInstrumentChange={onInstrumentChange}
+          onClose={() => setSelectedChord(null)}
+          onSaveVoicing={saveCustomVoicing}
+          onDeleteVoicing={deleteCustomVoicing}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { AppDatabase } from './data/db';
 import { openAppDb, requestPersistentStorage } from './data/db';
-import { ensureGlobalSettings } from './data/settingsRepository';
+import {
+  ensureGlobalSettings,
+  saveGlobalSettings,
+} from './data/settingsRepository';
+import type { GlobalSettings, Instrument } from './domain/types';
 import { LibraryPage } from './ui/LibraryPage';
 import { SongEditPage } from './ui/SongEditPage';
 import { SongViewPage } from './ui/SongViewPage';
@@ -10,6 +14,9 @@ import { libraryHref, useHashRoute } from './ui/router';
 export function App() {
   const route = useHashRoute();
   const [db, setDb] = useState<AppDatabase | null>(null);
+  const [globalSettings, setGlobalSettings] = useState<GlobalSettings | null>(
+    null,
+  );
   const [bootError, setBootError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,10 +26,11 @@ export function App() {
     const boot = async () => {
       try {
         database = await openAppDb();
-        await ensureGlobalSettings(database);
+        const settings = await ensureGlobalSettings(database);
         void requestPersistentStorage();
         if (!cancelled) {
           setDb(database);
+          setGlobalSettings(settings);
         }
       } catch {
         if (!cancelled) {
@@ -40,6 +48,19 @@ export function App() {
       database?.close();
     };
   }, []);
+
+  const changeInstrument = async (nextInstrument: Instrument) => {
+    if (!db || !globalSettings) {
+      throw new Error('Настройки ещё не загружены.');
+    }
+    if (globalSettings.instrument === nextInstrument) {
+      return;
+    }
+
+    const next = { ...globalSettings, instrument: nextInstrument };
+    await saveGlobalSettings(db, next);
+    setGlobalSettings(next);
+  };
 
   let content;
 
@@ -59,7 +80,7 @@ export function App() {
         </div>
       </div>
     );
-  } else if (!db) {
+  } else if (!db || !globalSettings) {
     content = (
       <div class="card page-message">
         <p class="muted" role="status">
@@ -74,12 +95,24 @@ export function App() {
         break;
       case 'song':
         content = (
-          <SongViewPage key={route.songId} db={db} songId={route.songId} />
+          <SongViewPage
+            key={route.songId}
+            db={db}
+            songId={route.songId}
+            instrument={globalSettings.instrument}
+            onInstrumentChange={changeInstrument}
+          />
         );
         break;
       case 'edit':
         content = (
-          <SongEditPage key={route.songId} db={db} songId={route.songId} />
+          <SongEditPage
+            key={route.songId}
+            db={db}
+            songId={route.songId}
+            instrument={globalSettings.instrument}
+            onInstrumentChange={changeInstrument}
+          />
         );
         break;
       case 'notFound':

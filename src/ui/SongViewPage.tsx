@@ -3,13 +3,19 @@ import type { AppDatabase } from '../data/db';
 import { deleteSong, getSong, saveSong } from '../data/songRepository';
 import { transposeKey } from '../domain/keys';
 import {
+  removeCustomVoicing,
+  setCustomVoicing,
+  type Voicing,
+} from '../domain/chordLibrary';
+import {
   MAX_FONT_SIZE,
   MAX_TRANSPOSE,
   MIN_FONT_SIZE,
   MIN_TRANSPOSE,
   SECTION_TYPE_LABELS,
 } from '../domain/song';
-import type { Section, Song } from '../domain/types';
+import type { Instrument, Section, Song } from '../domain/types';
+import { ChordDialog } from './ChordDialog';
 import {
   editSongHref,
   libraryHref,
@@ -20,6 +26,8 @@ import { SongSheet } from './SongSheet';
 interface SongViewPageProps {
   db: AppDatabase;
   songId: string;
+  instrument: Instrument;
+  onInstrumentChange: (instrument: Instrument) => Promise<void>;
 }
 
 interface SongSectionProps {
@@ -27,6 +35,7 @@ interface SongSectionProps {
   song: Song;
   disabled: boolean;
   onToggle: (sectionId: string) => void;
+  onChordClick: (token: string) => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -64,6 +73,7 @@ function SongSectionBlock({
   song,
   disabled,
   onToggle,
+  onChordClick,
 }: SongSectionProps) {
   const collapsed = song.settings.collapsedSectionIds.includes(section.id);
   const customTitle = section.title?.trim();
@@ -101,6 +111,7 @@ function SongSectionBlock({
             originalKey={song.originalKey}
             fontSize={song.settings.fontSize}
             label={`Аккорды: ${heading}`}
+            onChordClick={onChordClick}
           />
         ) : (
           <p class="muted">Текст секции пока пуст.</p>
@@ -110,12 +121,18 @@ function SongSectionBlock({
   );
 }
 
-export function SongViewPage({ db, songId }: SongViewPageProps) {
+export function SongViewPage({
+  db,
+  songId,
+  instrument,
+  onInstrumentChange,
+}: SongViewPageProps) {
   const [song, setSong] = useState<Song | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [selectedChord, setSelectedChord] = useState<string | null>(null);
   const busyRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -133,9 +150,11 @@ export function SongViewPage({ db, songId }: SongViewPageProps) {
     void load();
   }, [load]);
 
-  const update = async (mutate: (current: Song) => Song) => {
+  const update = async (
+    mutate: (current: Song) => Song,
+  ): Promise<boolean> => {
     if (!song || busyRef.current) {
-      return;
+      return false;
     }
 
     const previous = song;
@@ -147,13 +166,45 @@ export function SongViewPage({ db, songId }: SongViewPageProps) {
 
     try {
       await saveSong(db, next);
+      return true;
     } catch {
       setSong(previous);
       setActionError('Не удалось сохранить изменения. Попробуйте ещё раз.');
+      return false;
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
+  };
+
+  const saveCustomVoicing = async (
+    token: string,
+    targetInstrument: Instrument,
+    voicing: Voicing,
+  ): Promise<boolean> => {
+    return update((current) => ({
+      ...current,
+      customChords: setCustomVoicing(
+        current.customChords,
+        token,
+        targetInstrument,
+        voicing,
+      ),
+    }));
+  };
+
+  const deleteCustomVoicing = async (
+    token: string,
+    targetInstrument: Instrument,
+  ): Promise<boolean> => {
+    return update((current) => ({
+      ...current,
+      customChords: removeCustomVoicing(
+        current.customChords,
+        token,
+        targetInstrument,
+      ),
+    }));
   };
 
   const changeTranspose = (delta: number) => {
@@ -440,9 +491,25 @@ export function SongViewPage({ db, songId }: SongViewPageProps) {
               song={song}
               disabled={controlsDisabled}
               onToggle={toggleSection}
+              onChordClick={setSelectedChord}
             />
           ))}
         </section>
+      )}
+
+      {selectedChord && (
+        <ChordDialog
+          key={selectedChord}
+          sourceToken={selectedChord}
+          transpose={song.settings.transpose}
+          originalKey={song.originalKey}
+          customChords={song.customChords}
+          instrument={instrument}
+          onInstrumentChange={onInstrumentChange}
+          onClose={() => setSelectedChord(null)}
+          onSaveVoicing={saveCustomVoicing}
+          onDeleteVoicing={deleteCustomVoicing}
+        />
       )}
     </div>
   );

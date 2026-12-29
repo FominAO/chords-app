@@ -9,6 +9,7 @@ interface SongSheetProps {
   originalKey?: string;
   fontSize: number;
   label?: string;
+  onChordClick?: (token: string) => void;
 }
 
 function markerClass(color: MarkerColor | null): string | undefined {
@@ -21,6 +22,7 @@ export function SongSheet({
   originalKey,
   fontSize,
   label = 'Текст песни с аккордами',
+  onChordClick,
 }: SongSheetProps) {
   const lines = useMemo(() => buildSheetLayout(body), [body]);
 
@@ -46,40 +48,51 @@ export function SongSheet({
 
             return (
               <div class="sheet-line" key={lineIndex}>
-                {line.map((cell, cellIndex) => (
-                  <span
-                    class={
-                      cell.text.length === 0
-                        ? 'sheet-cell sheet-cell--chord-only'
-                        : 'sheet-cell'
-                    }
-                    key={cellIndex}
-                  >
+                {line.map((cell, cellIndex) => {
+                  const chord = cell.chord;
+                  const chordClass = chord
+                    ? `sheet-chord ${markerClass(chord.color) ?? ''}`.trim()
+                    : 'sheet-chord';
+                  const chordText = chord
+                    ? chordLabel(chord.token, transpose, originalKey)
+                    : '\u00a0';
+
+                  return (
                     <span
                       class={
-                        cell.chord
-                          ? `sheet-chord ${markerClass(cell.chord.color) ?? ''}`.trim()
-                          : 'sheet-chord'
+                        cell.text.length === 0
+                          ? 'sheet-cell sheet-cell--chord-only'
+                          : 'sheet-cell'
                       }
+                      key={cellIndex}
                     >
-                      {cell.chord
-                        ? chordLabel(cell.chord.token, transpose, originalKey)
-                        : '\u00a0'}
+                      {chord && onChordClick ? (
+                        <button
+                          class={`${chordClass} sheet-chord-button`}
+                          type="button"
+                          aria-label={`Открыть аккорд ${chordText}`}
+                          onClick={() => onChordClick(chord.token)}
+                        >
+                          {chordText}
+                        </button>
+                      ) : (
+                        <span class={chordClass}>{chordText}</span>
+                      )}
+                      <span class="sheet-text">
+                        {cell.text.length === 0
+                          ? '\u00a0'
+                          : cell.text.map((piece, pieceIndex) => (
+                              <span
+                                class={markerClass(piece.color)}
+                                key={pieceIndex}
+                              >
+                                {piece.text}
+                              </span>
+                            ))}
+                      </span>
                     </span>
-                    <span class="sheet-text">
-                      {cell.text.length === 0
-                        ? '\u00a0'
-                        : cell.text.map((piece, pieceIndex) => (
-                            <span
-                              class={markerClass(piece.color)}
-                              key={pieceIndex}
-                            >
-                              {piece.text}
-                            </span>
-                          ))}
-                    </span>
-                  </span>
-                ))}
+                  );
+                })}
               </div>
             );
           })}
