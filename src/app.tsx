@@ -7,9 +7,29 @@ import {
 } from './data/settingsRepository';
 import type { GlobalSettings, Instrument } from './domain/types';
 import { LibraryPage } from './ui/LibraryPage';
+import { PlaylistPage } from './ui/PlaylistPage';
+import { PlaylistsPage } from './ui/PlaylistsPage';
 import { SongEditPage } from './ui/SongEditPage';
 import { SongViewPage } from './ui/SongViewPage';
-import { libraryHref, useHashRoute } from './ui/router';
+import {
+  libraryHref,
+  playlistsHref,
+  useHashRoute,
+  type AppRoute,
+} from './ui/router';
+
+function activeSection(route: AppRoute): 'songs' | 'playlists' | null {
+  if (route.name === 'library') {
+    return 'songs';
+  }
+  if (route.name === 'playlists' || route.name === 'playlist') {
+    return 'playlists';
+  }
+  if (route.name === 'song' || route.name === 'edit') {
+    return route.playlistId ? 'playlists' : 'songs';
+  }
+  return null;
+}
 
 export function App() {
   const route = useHashRoute();
@@ -63,6 +83,7 @@ export function App() {
   };
 
   let content;
+  const section = activeSection(route);
 
   if (bootError) {
     content = (
@@ -93,12 +114,25 @@ export function App() {
       case 'library':
         content = <LibraryPage db={db} />;
         break;
+      case 'playlists':
+        content = <PlaylistsPage db={db} />;
+        break;
+      case 'playlist':
+        content = (
+          <PlaylistPage
+            key={route.playlistId}
+            db={db}
+            playlistId={route.playlistId}
+          />
+        );
+        break;
       case 'song':
         content = (
           <SongViewPage
-            key={route.songId}
+            key={`${route.playlistId ?? ''}:${route.songId}`}
             db={db}
             songId={route.songId}
+            playlistId={route.playlistId}
             instrument={globalSettings.instrument}
             onInstrumentChange={changeInstrument}
           />
@@ -107,9 +141,10 @@ export function App() {
       case 'edit':
         content = (
           <SongEditPage
-            key={route.songId}
+            key={`${route.playlistId ?? ''}:${route.songId}`}
             db={db}
             songId={route.songId}
+            playlistId={route.playlistId}
             instrument={globalSettings.instrument}
             onInstrumentChange={changeInstrument}
           />
@@ -145,6 +180,22 @@ export function App() {
             />
             <span>Аккорды</span>
           </a>
+          <nav class="topbar-nav" aria-label="Разделы">
+            <a
+              class="topbar-link"
+              href={libraryHref}
+              aria-current={section === 'songs' ? 'page' : undefined}
+            >
+              Песни
+            </a>
+            <a
+              class="topbar-link"
+              href={playlistsHref}
+              aria-current={section === 'playlists' ? 'page' : undefined}
+            >
+              Плейлисты
+            </a>
+          </nav>
         </div>
       </header>
       <main class="page">{content}</main>

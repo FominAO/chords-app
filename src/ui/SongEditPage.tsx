@@ -31,12 +31,13 @@ import {
   wrapSelectionWithColor,
   type MarkupEdit,
 } from './markupTools';
-import { navigate, songHref } from './router';
+import { navigate, playlistSongHref, songHref } from './router';
 import { SongSheet } from './SongSheet';
 
 interface SongEditPageProps {
   db: AppDatabase;
   songId: string;
+  playlistId?: string;
   instrument: Instrument;
   onInstrumentChange: (instrument: Instrument) => Promise<void>;
 }
@@ -279,6 +280,7 @@ function SectionEditor({
 export function SongEditPage({
   db,
   songId,
+  playlistId,
   instrument,
   onInstrumentChange,
 }: SongEditPageProps) {
@@ -292,6 +294,9 @@ export function SongEditPage({
   const draftRef = useRef<Song | null>(null);
   const timerRef = useRef<number | null>(null);
   const activeRef = useRef(true);
+  const returnHref = playlistId
+    ? playlistSongHref(playlistId, songId)
+    : songHref(songId);
 
   const load = useCallback(async () => {
     setLoadState('loading');
@@ -526,7 +531,7 @@ export function SongEditPage({
       setLeaving(false);
     }
     if (saved) {
-      navigate(songHref(songId));
+      navigate(returnHref);
     }
   };
 

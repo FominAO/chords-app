@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { AppDatabase } from '../data/db';
+import { getPlaylist, savePlaylist } from '../data/playlistRepository';
 import { deleteSong, getSong, saveSong } from '../data/songRepository';
 import { transposeKey } from '../domain/keys';
 import {
@@ -8,27 +9,45 @@ import {
   type Voicing,
 } from '../domain/chordLibrary';
 import {
+  getPlaylistNavigation,
+  normalizePlaylist,
+  setPlaylistCurrentSong,
+} from '../domain/playlist';
+import {
   MAX_FONT_SIZE,
   MAX_TRANSPOSE,
   MIN_FONT_SIZE,
   MIN_TRANSPOSE,
   SECTION_TYPE_LABELS,
 } from '../domain/song';
-import type { Instrument, Section, Song } from '../domain/types';
+import type { Instrument, Playlist, Section, Song } from '../domain/types';
 import { ChordDialog } from './ChordDialog';
 import {
+  editPlaylistSongHref,
   editSongHref,
   libraryHref,
   navigate,
+  playlistHref,
+  playlistSongHref,
 } from './router';
 import { SongSheet } from './SongSheet';
 
 interface SongViewPageProps {
   db: AppDatabase;
   songId: string;
+  playlistId?: string;
   instrument: Instrument;
   onInstrumentChange: (instrument: Instrument) => Promise<void>;
 }
+
+interface SwipeStart {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  captureTarget: HTMLElement;
+}
+
+const SWIPE_THRESHOLD = 56;
 
 interface SongSectionProps {
   section: Section;
@@ -124,31 +143,68 @@ function SongSectionBlock({
 export function SongViewPage({
   db,
   songId,
+  playlistId,
   instrument,
   onInstrumentChange,
 }: SongViewPageProps) {
   const [song, setSong] = useState<Song | null | undefined>(undefined);
+  const [playlist, setPlaylist] = useState<Playlist | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
+  const [swiping, setSwiping] = useState(false);
   const busyRef = useRef(false);
+  const swipeRef = useRef<SwipeStart | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
+    setActionError(null);
     setSong(undefined);
+    setPlaylist(null);
     try {
-      const loaded = await getSong(db, songId);
-      setSong(loaded ?? null);
+      const [loadedSong, loadedPlaylist] = await Promise.all([
+        getSong(db, songId),
+        playlistId
+          ? getPlaylist(db, playlistId)
+          : Promise.resolve(undefined),
+      ]);
+      setSong(loadedSong ?? null);
+
+      if (
+        !loadedPlaylist ||
+        !loadedPlaylist.songIds.includes(songId)
+      ) {
+        return;
+      }
+
+      const normalized = normalizePlaylist(loadedPlaylist);
+      const current = setPlaylistCurrentSong(normalized, songId);
+      setPlaylist(current);
+      if (current !== loadedPlaylist) {
+        try {
+          await savePlaylist(db, current);
+        } catch {
+          setActionError(
+            'Не удалось сохранить текущую песню в плейлисте.',
+          );
+        }
+      }
     } catch {
       setLoadError('Не удалось открыть песню. Попробуйте ещё раз.');
     }
-  }, [db, songId]);
+  }, [db, songId, playlistId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (playlistId) {
+      window.scrollTo(0, 0);
+    }
+  }, [playlistId, songId]);
 
   const update = async (
     mutate: (current: Song) => Song,
@@ -175,6 +231,69 @@ export function SongViewPage({
       busyRef.current = false;
       setBusy(false);
     }
+  };
+
+  const navigatePlaylist = async (direction: -1 | 1): Promise<void> => {
+    if (!playlist || busyRef.current) {
+      return;
+    }
+
+    const navigation = getPlaylistNavigation(playlist);
+    const targetSongId =
+      direction < 0
+        ? navigation.previousSongId
+        : navigation.nextSongId;
+    if (!targetSongId) {
+      return;
+    }
+
+    const current = setPlaylistCurrentSong(playlist, targetSongId);
+    busyRef.current = true;
+    setBusy(true);
+    setActionError(null);
+    try {
+      await savePlaylist(db, current);
+      setPlaylist(current);
+      navigate(playlistSongHref(playlist.id, targetSongId));
+    } catch {
+      setActionError(
+        'Не удалось сохранить текущую песню в плейлисте. Попробуйте ещё раз.',
+      );
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const finishSwipe = (
+    pointerId: number,
+    clientX: number,
+    clientY: number,
+    cancelled: boolean,
+  ) => {
+    const start = swipeRef.current;
+    if (!start || start.pointerId !== pointerId) {
+      return;
+    }
+
+    swipeRef.current = null;
+    setSwiping(false);
+    if (start.captureTarget.hasPointerCapture(pointerId)) {
+      start.captureTarget.releasePointerCapture(pointerId);
+    }
+    if (cancelled) {
+      return;
+    }
+
+    const deltaX = clientX - start.startX;
+    const deltaY = clientY - start.startY;
+    if (
+      Math.abs(deltaX) < SWIPE_THRESHOLD ||
+      Math.abs(deltaX) <= Math.abs(deltaY)
+    ) {
+      return;
+    }
+    void navigatePlaylist(deltaX < 0 ? 1 : -1);
   };
 
   const saveCustomVoicing = async (
@@ -333,19 +452,28 @@ export function SongViewPage({
 
   const chips = songChips(song);
   const controlsDisabled = busy || deleting;
+  const playlistNavigation = playlist
+    ? getPlaylistNavigation(playlist)
+    : null;
+  const editHref = playlist
+    ? editPlaylistSongHref(playlist.id, song.id)
+    : editSongHref(song.id);
 
   return (
     <div class="song-view-page">
       <div class="page-top">
-        <a class="back-link" href={libraryHref}>
-          ← Все песни
+        <a
+          class="back-link"
+          href={playlist ? playlistHref(playlist.id) : libraryHref}
+        >
+          {playlist ? '← К плейлисту' : '← Все песни'}
         </a>
         <div class="view-actions">
           <button
             class="btn btn--primary"
             type="button"
             disabled={controlsDisabled}
-            onClick={() => navigate(editSongHref(song.id))}
+            onClick={() => navigate(editHref)}
           >
             Редактировать
           </button>
@@ -360,10 +488,58 @@ export function SongViewPage({
         </div>
       </div>
 
-      <header class="card song-header">
-        <p class="eyebrow">Песня</p>
+      <header
+        class={`card song-header${
+          playlist ? ' song-header--playlist' : ''
+        }${swiping ? ' is-swiping' : ''}`}
+        onPointerDown={(event) => {
+          if (
+            !playlist ||
+            busyRef.current ||
+            (event.pointerType === 'mouse' && event.button !== 0)
+          ) {
+            return;
+          }
+          const target = event.target;
+          if (
+            target instanceof Element &&
+            target.closest('a, button, input, textarea, select')
+          ) {
+            return;
+          }
+
+          swipeRef.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            captureTarget: event.currentTarget,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setSwiping(true);
+        }}
+        onPointerUp={(event) =>
+          finishSwipe(event.pointerId, event.clientX, event.clientY, false)
+        }
+        onPointerCancel={(event) =>
+          finishSwipe(event.pointerId, event.clientX, event.clientY, true)
+        }
+        onDragStart={(event) => {
+          if (playlist) {
+            event.preventDefault();
+          }
+        }}
+      >
+        <p class="eyebrow">
+          {playlist ? 'Песня из плейлиста' : 'Песня'}
+        </p>
         <h1>{song.title}</h1>
         {song.artist && <p class="song-artist">{song.artist}</p>}
+        {playlist && playlistNavigation && (
+          <p class="playlist-context">
+            Плейлист «{playlist.name}» · {playlistNavigation.position} из{' '}
+            {playlistNavigation.total}
+          </p>
+        )}
         {song.description && (
           <p class="song-description">{song.description}</p>
         )}
@@ -476,7 +652,7 @@ export function SongViewPage({
               class="btn btn--primary"
               type="button"
               disabled={controlsDisabled}
-              onClick={() => navigate(editSongHref(song.id))}
+              onClick={() => navigate(editHref)}
             >
               Редактировать
             </button>
@@ -495,6 +671,53 @@ export function SongViewPage({
             />
           ))}
         </section>
+      )}
+
+      {playlist && playlistNavigation && (
+        <nav
+          class="card playlist-nav"
+          aria-label="Переходы по плейлисту"
+        >
+          <div class="playlist-nav-head">
+            <div>
+              <p class="eyebrow">Плейлист</p>
+              <p class="playlist-nav-name">{playlist.name}</p>
+            </div>
+            <span class="chip">
+              Песня {playlistNavigation.position} из{' '}
+              {playlistNavigation.total}
+            </span>
+          </div>
+
+          <div class="playlist-nav-actions">
+            <button
+              class="btn btn--secondary"
+              type="button"
+              disabled={
+                controlsDisabled ||
+                !playlistNavigation.previousSongId
+              }
+              onClick={() => void navigatePlaylist(-1)}
+            >
+              ← Предыдущая песня
+            </button>
+            <button
+              class="btn btn--primary"
+              type="button"
+              disabled={controlsDisabled || !playlistNavigation.nextSongId}
+              onClick={() => void navigatePlaylist(1)}
+            >
+              Следующая песня →
+            </button>
+          </div>
+
+          {playlistNavigation.total > 1 && (
+            <p class="field-hint">
+              Потяните заголовок песни влево или вправо, чтобы перейти к
+              соседней песне.
+            </p>
+          )}
+        </nav>
       )}
 
       {selectedChord && (
