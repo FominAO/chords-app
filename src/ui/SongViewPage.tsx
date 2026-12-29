@@ -73,7 +73,7 @@ function SongSectionBlock({
   const bodyId = `section-body-${section.id}`;
 
   return (
-    <article class="card section-card">
+    <article class="song-section">
       <h2 class="section-heading">
         <button
           class="section-toggle"
@@ -432,7 +432,7 @@ export function SongViewPage({ db, songId }: SongViewPageProps) {
           </div>
         </div>
       ) : (
-        <div class="song-sections">
+        <section class="card song-sections-card" aria-label="Секции песни">
           {song.sections.map((section) => (
             <SongSectionBlock
               key={section.id}
@@ -442,7 +442,7 @@ export function SongViewPage({ db, songId }: SongViewPageProps) {
               onToggle={toggleSection}
             />
           ))}
-        </div>
+        </section>
       )}
     </div>
   );

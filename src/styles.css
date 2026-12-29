@@ -715,14 +715,12 @@ input[aria-invalid='true'] {
   min-width: 4rem;
 }
 
-.song-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.song-sections-card {
+  overflow: hidden;
 }
 
-.section-card {
-  overflow: hidden;
+.song-section + .song-section {
+  border-top: 1px solid var(--line);
 }
 
 .section-heading {
