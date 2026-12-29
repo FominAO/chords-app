@@ -820,6 +820,23 @@ input[aria-invalid='true'] {
   white-space: pre;
 }
 
+.sheet-chord-button {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sheet-chord-button::before {
+  content: '';
+  position: absolute;
+  inset: -0.18em -0.18em;
+}
+
 .sheet-text {
   align-self: end;
   line-height: 1.45;
@@ -830,6 +847,10 @@ input[aria-invalid='true'] {
   border-radius: 3px;
   background-color: var(--marker);
   box-shadow: 0 0 0 2px var(--marker);
+}
+
+.sheet-chord-button.marker {
+  background-color: var(--marker);
 }
 
 .marker-yellow {
@@ -854,6 +875,361 @@ input[aria-invalid='true'] {
 
 .marker-gray {
   --marker: var(--marker-gray);
+}
+
+/* Chord dialog */
+
+.chord-dialog {
+  width: min(48rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: min(90dvh, 48rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 30px 70px -30px rgba(20, 31, 27, 0.7);
+  overflow: hidden;
+}
+
+.chord-dialog::backdrop {
+  background: rgba(20, 31, 27, 0.52);
+}
+
+.chord-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: min(90dvh, 48rem);
+}
+
+.chord-dialog-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.35rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.chord-dialog-head h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 4vw, 2rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.chord-dialog-body {
+  min-height: 0;
+  padding: 1rem 1.35rem 1.3rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.chord-dialog-error {
+  margin-bottom: 0.8rem;
+}
+
+.instrument-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.instrument-tabs .btn {
+  min-height: 42px;
+  padding-inline: 0.9rem;
+}
+
+.chord-view-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(12rem, 0.95fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.chord-visual {
+  display: grid;
+  min-width: 0;
+  min-height: 16rem;
+  place-items: center;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #faf7f0;
+}
+
+.chord-visual-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.chord-visual-empty span {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+
+.chord-visual-empty p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.chord-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.chord-source,
+.chord-announcement {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.chord-source--ok {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.chord-source--fallback,
+.chord-announcement {
+  background: #fff2d6;
+  color: #6b470a;
+}
+
+.chord-source--missing {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.chord-notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.chord-notes span {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.chord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fret-diagram {
+  display: block;
+  width: 100%;
+  max-width: 18rem;
+  height: auto;
+  margin-inline: auto;
+}
+
+.diagram-fret {
+  stroke: #a8a191;
+  stroke-width: 1.5;
+}
+
+.diagram-nut {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.diagram-string {
+  stroke: #7b837c;
+  stroke-width: 1.25;
+}
+
+.diagram-open {
+  fill: var(--paper-strong);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+
+.diagram-muted-mark {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+.diagram-dot {
+  fill: var(--accent);
+  stroke: var(--accent-strong);
+  stroke-width: 1;
+}
+
+.diagram-caption {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.piano-scroll {
+  width: 100%;
+  max-width: 100%;
+  padding-bottom: 0.3rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.piano-keyboard {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-mono);
+  user-select: none;
+}
+
+.piano-key-main {
+  fill: var(--paper-strong);
+  stroke: #a8a191;
+  stroke-width: 1.2;
+}
+
+.piano-black-main {
+  fill: #27312d;
+  stroke: #18201d;
+  stroke-width: 1;
+}
+
+.piano-key-main.is-active {
+  fill: #b7dace;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.piano-black-main.is-active {
+  fill: var(--accent);
+  stroke: #16332b;
+  stroke-width: 2;
+}
+
+.piano-note-label {
+  fill: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.piano-note-label--black {
+  fill: #ffffff;
+}
+
+.piano-octave-label {
+  fill: #7b8580;
+  font-size: 11px;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.piano-keyboard--interactive .piano-key {
+  cursor: pointer;
+}
+
+.piano-keyboard--interactive .piano-key:focus-visible {
+  outline: none;
+}
+
+.piano-keyboard--interactive .piano-key:focus-visible .piano-key-main,
+.piano-keyboard--interactive .piano-key:focus-visible .piano-black-main {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+.chord-editor-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.chord-editor-heading h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.chord-editor-heading .eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.chord-editor-heading .page-note {
+  margin-top: 0.3rem;
+}
+
+.chord-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.chord-editor-preview {
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #faf7f0;
+}
+
+.chord-editor-preview .fret-diagram {
+  max-width: 15rem;
+}
+
+.fret-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.fret-field {
+  display: flex;
+  flex: 0 0 2.8rem;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.fret-field-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.fret-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.2rem;
+  text-align: center;
+}
+
+.chord-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chord-selected-notes {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 /* Editor */
@@ -1112,6 +1488,16 @@ input[aria-invalid='true'] {
   .section-toggle:hover:not(:disabled) {
     background: var(--accent-soft);
   }
+
+  .sheet-chord-button:hover {
+    text-decoration: underline;
+  }
+
+  .piano-keyboard--interactive .piano-key:hover .piano-key-main,
+  .piano-keyboard--interactive .piano-key:hover .piano-black-main {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
 }
 
 /* Responsive */
@@ -1186,6 +1572,42 @@ input[aria-invalid='true'] {
 
   .editor-preview {
     position: static;
+  }
+
+  .chord-dialog {
+    width: calc(100vw - 0.75rem);
+    max-height: calc(100dvh - 0.75rem);
+    border-radius: 14px;
+  }
+
+  .chord-dialog-inner {
+    max-height: calc(100dvh - 0.75rem);
+  }
+
+  .chord-dialog-head {
+    padding: 0.9rem 1rem 0.65rem;
+  }
+
+  .chord-dialog-body {
+    padding: 0.85rem 1rem 1rem;
+  }
+
+  .chord-view-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+
+  .chord-visual {
+    min-height: 13.5rem;
+  }
+
+  .instrument-tabs .btn {
+    flex: 1 1 auto;
+    padding-inline: 0.6rem;
+  }
+
+  .chord-actions .btn {
+    flex: 1 1 auto;
   }
 
   .editor-main > .editor-panel:first-child .form-grid {
