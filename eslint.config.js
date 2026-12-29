@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'node_modules', '.cache'],
+    ignores: ['dist', 'docs', 'coverage', 'node_modules', '.cache'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -32,4 +32,3 @@ export default tseslint.config(
     },
   },
 );
-
