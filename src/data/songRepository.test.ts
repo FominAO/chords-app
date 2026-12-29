@@ -146,5 +146,36 @@ describe('репозиторий песен', () => {
       (await listSongs(db)).map((song) => song.id).sort(),
     ).toEqual([songC.id]);
   });
-});
 
+  it('корректирует текущую позицию при удалении текущей и последней песни', async () => {
+    const songA = createSong('A');
+    const songB = createSong('B');
+    const songC = createSong('C');
+    await saveSong(db, songA);
+    await saveSong(db, songB);
+    await saveSong(db, songC);
+
+    await db.put('playlists', {
+      id: 'p1',
+      name: 'Плейлист',
+      songIds: [songA.id, songB.id, songC.id],
+      currentIndex: 1,
+    });
+
+    await deleteSong(db, songB.id);
+    expect(await db.get('playlists', 'p1')).toEqual({
+      id: 'p1',
+      name: 'Плейлист',
+      songIds: [songA.id, songC.id],
+      currentIndex: 1,
+    });
+
+    await deleteSong(db, songC.id);
+    expect(await db.get('playlists', 'p1')).toEqual({
+      id: 'p1',
+      name: 'Плейлист',
+      songIds: [songA.id],
+      currentIndex: 0,
+    });
+  });
+});
