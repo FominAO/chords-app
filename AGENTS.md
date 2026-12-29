@@ -30,8 +30,8 @@ This file is self-contained; no external playbook is required.
   `ref/<kebab-name>`, or `fix/<kebab-name>` branches. Base new work on the branch the user names;
   otherwise use the current branch after confirming the tree is clean and the base is clear.
 - Docs: `README.md` holds the product specification and, later, the implemented-product docs.
-  Keep it in step with behavior. There are no `CurrentVersion.md` or `TASKS.md` files yet; do not
-  assume they exist.
+  `TASKS.md` is the future-task backlog. Keep both in step with behavior. There is no
+  `CurrentVersion.md` file yet; do not assume it exists.
 - Secrets and runtime data: never commit `.env`, credentials, local browser data, exported user
   songs, logs, `node_modules`, `dist`, coverage output, or other generated/scratch files. Do not
   print secrets or user data.
