@@ -13,16 +13,19 @@ This file is self-contained; no external playbook is required.
   settings, autosave, the built-in chord library for guitar/ukulele/piano, the modal chord view
   with SVG diagrams and piano keyboard, per-song custom voicings with fallback rules, and
   playlists with a composition screen, saved current position, and contextual previous/next
-  navigation on song pages. JSON/Base64 import/export and audio are not implemented yet.
+  navigation on song pages, plus JSON export/import of one song or the whole library (songs and
+  playlists, no user settings, copies on normalized title/artist collision). Audio is not part of
+  v1.
 - Stack: Preact 11.3.0, TypeScript 6.0.3, Vite 8.4.6, vite-plugin-pwa 2.0.0, idb 8.0.4,
   Vitest 5.1.2, fake-indexeddb 6.2.9, and ESLint 10. Keep TypeScript on 6.0.x while
   `typescript-eslint@8.79` requires `<6.1`. Target platforms are Android Chrome/Edge and desktop
   Chromium; there is no backend.
 - Layout: `src/domain` (types, keys, chords, markup, sheet layout, defaults/validation,
-  `chordLibrary.ts`, generated `builtinVoicings.ts`, `playlist.ts`), `src/data` (IndexedDB schema
-  and repositories, including `playlistRepository.ts`), `src/ui` (hash router, pages,
-  `PlaylistsPage`, `PlaylistPage`, `SongSheet`, markup helpers, `ChordDialog`,
-  `ChordVoicingEditor`, `FretDiagram`, `PianoKeyboard`), with co-located `*.test.ts`.
+  `chordLibrary.ts`, generated `builtinVoicings.ts`, `playlist.ts`, `transfer.ts`), `src/data`
+  (IndexedDB schema and repositories, including `playlistRepository.ts` and
+  `transferRepository.ts`), `src/ui` (hash router, pages, `PlaylistsPage`, `PlaylistPage`,
+  `SongSheet`, markup helpers, `ChordDialog`, `ChordVoicingEditor`, `FretDiagram`,
+  `PianoKeyboard`, `transferFiles.ts`), with co-located `*.test.ts`.
   `scripts/generate-builtin-voicings.mjs` is the dev-only deterministic generator for
   `builtinVoicings.ts`; do not hand-edit generated output. PWA configuration lives in
   `vite.config.ts`; icons are in `public/icons`. The committed `docs/` directory is a generated
@@ -31,10 +34,10 @@ This file is self-contained; no external playbook is required.
   `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:watch`, and `npm run check`
   (typecheck → lint → tests → build). `package-lock.json` is committed. No CI exists. If npm fails
   with ENOSPC, point `npm_config_cache`, `TMP`, and `TEMP` at a drive with free space.
-- Automated tests (48 tests in 12 files) cover chord lookup, fallback, mutations and geometry,
-  playlist ordering and navigation, routing, domain logic, and IndexedDB repositories; there is
-  no automated UI/E2E runner yet. Manual browser smoke checks use the production preview; report
-  what was not verified.
+- Automated tests (59 tests in 14 files) cover chord lookup, fallback, mutations and geometry,
+  playlist ordering and navigation, JSON transfer validation and import planning, routing, domain
+  logic, and IndexedDB repositories; there is no automated UI/E2E runner yet. Manual browser smoke
+  checks use the production preview; report what was not verified.
 - Git: `main` is the base branch and `origin` points to the GitHub repository; do not push, merge,
   or deploy without an explicit request. Use `feat/<kebab-name>`, `ref/<kebab-name>`, or
   `fix/<kebab-name>` branches. Base new work on the branch the user names; otherwise use the current
@@ -53,14 +56,15 @@ This file is self-contained; no external playbook is required.
 These are hard constraints for v1 unless the user explicitly changes them and `README.md` is updated:
 
 - Local-first and privacy-preserving: after the first load the app must work without the network.
-  User data stays in the browser (IndexedDB plus explicit JSON/Base64 export/import).
+  User data stays in the browser (IndexedDB plus explicit JSON-file export/import).
 - No backend, accounts, sync, telemetry, analytics, ads, CDN assets, external fonts, or runtime
   network calls. Only static HTTPS hosting and the PWA service worker are used for delivery/offline.
 - Keep the weight budget from README: initial JS+CSS target up to 150 KB gzip excluding icons;
   no bundled webfonts or heavy UI/PDF libraries. Do not add a dependency without approval.
 - Preserve user data: version the schema, ship migrations, validate imports before applying them,
-  and make imports atomic. Import always merges by copy-on-collision; never add a destructive
-  replace mode. Single-song shares omit personal view settings. Details are in README.
+  and make imports atomic. Import always adds records with new IDs, creates copies on normalized
+  title/artist collision, and never adds a destructive replace mode. Import/export omits user
+  settings in v1. Details are in README.
 - The song sheet never word-wraps authored lines; overflow is a horizontal scroll. Marker
   highlights, custom-chord fallback behavior, global instrument selection, and other UX rules are
   specified in README and must not be changed as a side effect.
