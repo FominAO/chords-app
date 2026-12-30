@@ -593,6 +593,44 @@ input[aria-invalid='true'] {
   padding-inline: 0.85rem;
 }
 
+.transfer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+}
+
+.transfer-card .page-note {
+  max-width: none;
+  margin: 0;
+}
+
+.transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.transfer-actions .btn {
+  flex: 0 1 auto;
+}
+
+.transfer-message {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.transfer-error {
+  margin: 0;
+}
+
 /* Playlists */
 
 .playlist-count {
@@ -1805,8 +1843,13 @@ input[aria-invalid='true'] {
   }
 
   .create-card,
-  .editor-panel {
+  .editor-panel,
+  .transfer-card {
     padding: 1rem;
+  }
+
+  .transfer-actions .btn {
+    flex: 1 1 auto;
   }
 
   .section-editor {

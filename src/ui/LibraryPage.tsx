@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { AppDatabase } from '../data/db';
 import { deleteSong, listSongs, saveSong } from '../data/songRepository';
+import {
+  importTransferText,
+  readLibrarySnapshot,
+} from '../data/transferRepository';
 import { transposeKey } from '../domain/keys';
 import { createSong } from '../domain/song';
+import {
+  createLibraryEnvelope,
+  type TransferImportResult,
+} from '../domain/transfer';
 import type { Song } from '../domain/types';
 import { editSongHref, navigate, songHref } from './router';
+import {
+  downloadJsonFile,
+  libraryExportFileName,
+} from './transferFiles';
 
 interface LibraryPageProps {
   db: AppDatabase;
@@ -37,6 +49,19 @@ function songSummary(song: Song): string[] {
   return chips;
 }
 
+function formatImportMessage(result: TransferImportResult): string {
+  const parts = [
+    `добавлено песен: ${result.songCount}`,
+    `плейлистов: ${result.playlistCount}`,
+  ];
+  if (result.copyCount > 0) {
+    parts.push(
+      `создано копий по названию и исполнителю: ${result.copyCount}`,
+    );
+  }
+  return `Импорт завершён: ${parts.join(', ')}.`;
+}
+
 export function LibraryPage({ db }: LibraryPageProps) {
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +73,10 @@ export function LibraryPage({ db }: LibraryPageProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [transferMessage, setTransferMessage] = useState<string | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -112,6 +141,56 @@ export function LibraryPage({ db }: LibraryPageProps) {
     }
   };
 
+  const exportLibrary = async () => {
+    if (transferBusy) {
+      return;
+    }
+
+    setTransferBusy(true);
+    setTransferError(null);
+    setTransferMessage(null);
+    try {
+      const snapshot = await readLibrarySnapshot(db);
+      downloadJsonFile(
+        libraryExportFileName(),
+        createLibraryEnvelope(snapshot.songs, snapshot.playlists),
+      );
+      setTransferMessage(
+        `Библиотека экспортирована: песен — ${snapshot.songs.length}, плейлистов — ${snapshot.playlists.length}.`,
+      );
+    } catch {
+      setTransferError(
+        'Не удалось экспортировать библиотеку. Попробуйте ещё раз.',
+      );
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+
+  const importFile = async (file: File) => {
+    if (transferBusy) {
+      return;
+    }
+
+    setTransferBusy(true);
+    setTransferError(null);
+    setTransferMessage(null);
+    try {
+      const text = await file.text();
+      const result = await importTransferText(db, text);
+      await load();
+      setTransferMessage(formatImportMessage(result));
+    } catch (error) {
+      setTransferError(
+        error instanceof Error
+          ? `Не удалось импортировать файл: ${error.message}`
+          : 'Не удалось импортировать файл. Проверьте его содержимое.',
+      );
+    } finally {
+      setTransferBusy(false);
+    }
+  };
+
   return (
     <div class="library-page">
       <header class="page-head">
@@ -132,6 +211,63 @@ export function LibraryPage({ db }: LibraryPageProps) {
           {isFormOpen ? 'Скрыть форму' : 'Новая песня'}
         </button>
       </header>
+
+      <section class="card transfer-card" aria-labelledby="transfer-heading">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Данные</p>
+            <h2 id="transfer-heading">Экспорт и импорт</h2>
+          </div>
+        </div>
+        <p class="page-note">
+          Только JSON-файлы. Импорт добавляет новые песни и плейлисты и не
+          перезаписывает текущие. Настройки отображения и выбранный инструмент
+          не переносятся.
+        </p>
+        <div class="transfer-actions">
+          <button
+            class="btn btn--secondary"
+            type="button"
+            disabled={transferBusy}
+            onClick={() => void exportLibrary()}
+          >
+            Экспортировать библиотеку
+          </button>
+          <button
+            class="btn btn--secondary"
+            type="button"
+            disabled={transferBusy}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Импортировать JSON
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            disabled={transferBusy}
+            onChange={(event) => {
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              input.value = '';
+              if (file) {
+                void importFile(file);
+              }
+            }}
+          />
+        </div>
+        {transferMessage && (
+          <p class="transfer-message" role="status">
+            {transferMessage}
+          </p>
+        )}
+        {transferError && (
+          <p class="inline-error transfer-error" role="alert">
+            {transferError}
+          </p>
+        )}
+      </section>
 
       {isFormOpen && (
         <form
@@ -297,4 +433,3 @@ export function LibraryPage({ db }: LibraryPageProps) {
     </div>
   );
 }
-

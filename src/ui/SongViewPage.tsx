@@ -20,6 +20,7 @@ import {
   MIN_TRANSPOSE,
   SECTION_TYPE_LABELS,
 } from '../domain/song';
+import { createSongEnvelope } from '../domain/transfer';
 import type { Instrument, Playlist, Section, Song } from '../domain/types';
 import { ChordDialog } from './ChordDialog';
 import {
@@ -31,6 +32,7 @@ import {
   playlistSongHref,
 } from './router';
 import { SongSheet } from './SongSheet';
+import { downloadJsonFile, songExportFileName } from './transferFiles';
 
 interface SongViewPageProps {
   db: AppDatabase;
@@ -405,6 +407,17 @@ export function SongViewPage({
     }
   };
 
+  const exportSong = () => {
+    if (!song) {
+      return;
+    }
+    try {
+      downloadJsonFile(songExportFileName(song.title), createSongEnvelope(song));
+    } catch {
+      setActionError('Не удалось экспортировать песню. Попробуйте ещё раз.');
+    }
+  };
+
   if (loadError) {
     return (
       <div class="card page-message" role="alert">
@@ -469,6 +482,14 @@ export function SongViewPage({
           {playlist ? '← К плейлисту' : '← Все песни'}
         </a>
         <div class="view-actions">
+          <button
+            class="btn btn--secondary"
+            type="button"
+            disabled={controlsDisabled}
+            onClick={exportSong}
+          >
+            Экспортировать JSON
+          </button>
           <button
             class="btn btn--primary"
             type="button"
