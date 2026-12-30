@@ -22,7 +22,9 @@ import {
 } from '../domain/song';
 import { createSongEnvelope } from '../domain/transfer';
 import type { Instrument, Playlist, Section, Song } from '../domain/types';
+import { collectUniqueChords } from '../domain/chordPanel';
 import { ChordDialog } from './ChordDialog';
+import { ViewChordPanel } from './ChordPanel';
 import {
   editPlaylistSongHref,
   editSongHref,
@@ -471,6 +473,9 @@ export function SongViewPage({
   const editHref = playlist
     ? editPlaylistSongHref(playlist.id, song.id)
     : editSongHref(song.id);
+  const chordNames = collectUniqueChords(
+    song.sections.map((section) => section.body),
+  );
 
   return (
     <div class="song-view-page">
@@ -664,6 +669,15 @@ export function SongViewPage({
           {actionError}
         </p>
       )}
+
+      <ViewChordPanel
+        chords={chordNames}
+        transpose={song.settings.transpose}
+        originalKey={song.originalKey}
+        customChords={song.customChords}
+        instrument={instrument}
+        onChordClick={setSelectedChord}
+      />
 
       {song.sections.length === 0 ? (
         <div class="card page-message">

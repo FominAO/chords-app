@@ -6,6 +6,7 @@ import {
   setCustomVoicing,
   type Voicing,
 } from '../domain/chordLibrary';
+import { collectUniqueChords } from '../domain/chordPanel';
 import {
   MARKER_COLORS,
   MARKER_COLOR_LABELS,
@@ -26,7 +27,9 @@ import type {
   TimeSignature,
 } from '../domain/types';
 import { ChordDialog } from './ChordDialog';
+import { EditorChordPanel } from './ChordPanel';
 import {
+  insertChordAtSelection,
   wrapSelectionAsChord,
   wrapSelectionWithColor,
   type MarkupEdit,
@@ -141,6 +144,7 @@ function SectionEditor({
       class="section-editor"
       role="group"
       aria-label={`Секция ${index + 1}`}
+      data-section-id={section.id}
     >
       <div class="section-editor-head">
         <span class="section-editor-title">Секция {index + 1}</span>
@@ -290,10 +294,15 @@ export function SongEditPage({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [selectedChord, setSelectedChord] = useState<string | null>(null);
+  const [canInsertChord, setCanInsertChord] = useState(false);
 
   const draftRef = useRef<Song | null>(null);
   const timerRef = useRef<number | null>(null);
   const activeRef = useRef(true);
+  const activeBodyRef = useRef<{
+    sectionId: string;
+    textarea: HTMLTextAreaElement;
+  } | null>(null);
   const returnHref = playlistId
     ? playlistSongHref(playlistId, songId)
     : songHref(songId);
@@ -319,6 +328,64 @@ export function SongEditPage({
   useEffect(() => {
     void load();
   }, [load]);
+
+  const clearActiveBody = useCallback(() => {
+    activeBodyRef.current = null;
+    setCanInsertChord(false);
+  }, []);
+
+  useEffect(() => {
+    const handleFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+
+      if (
+        target instanceof HTMLTextAreaElement &&
+        target.classList.contains('section-body-input')
+      ) {
+        const sectionId = target.closest<HTMLElement>('.section-editor')
+          ?.dataset.sectionId;
+        if (sectionId) {
+          activeBodyRef.current = { sectionId, textarea: target };
+          setCanInsertChord(true);
+          return;
+        }
+      }
+
+      if (target.closest('.chord-panel--editor')) {
+        return;
+      }
+
+      clearActiveBody();
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        clearActiveBody();
+        return;
+      }
+      if (target.closest('.chord-panel--editor')) {
+        return;
+      }
+      if (
+        target instanceof HTMLTextAreaElement &&
+        target.classList.contains('section-body-input')
+      ) {
+        return;
+      }
+      clearActiveBody();
+    };
+
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [clearActiveBody]);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -424,6 +491,48 @@ export function SongEditPage({
       ),
     }));
     return true;
+  };
+
+  const insertChord = (token: string) => {
+    const target = activeBodyRef.current;
+    const current = draftRef.current;
+    if (!target || !current) {
+      return;
+    }
+
+    const section = current.sections.find(
+      (item) => item.id === target.sectionId,
+    );
+    if (!section || !target.textarea.isConnected) {
+      clearActiveBody();
+      return;
+    }
+
+    const edit = insertChordAtSelection(
+      section.body,
+      target.textarea.selectionStart,
+      target.textarea.selectionEnd,
+      token,
+    );
+    if (edit.value === section.body) {
+      return;
+    }
+
+    updateDraft((latest) => ({
+      ...latest,
+      sections: latest.sections.map((item) =>
+        item.id === section.id ? { ...item, body: edit.value } : item,
+      ),
+    }));
+
+    window.requestAnimationFrame(() => {
+      const textarea = target.textarea;
+      if (!textarea.isConnected) {
+        return;
+      }
+      textarea.focus();
+      textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    });
   };
 
   useEffect(() => {
@@ -585,6 +694,9 @@ export function SongEditPage({
   }
 
   const errors: SongValidationErrors = validateSongMetadata(draft);
+  const chordNames = collectUniqueChords(
+    draft.sections.map((section) => section.body),
+  );
 
   return (
     <div class="song-edit-page">
@@ -815,6 +927,12 @@ export function SongEditPage({
               </fieldset>
             </div>
           </section>
+
+          <EditorChordPanel
+            chords={chordNames}
+            insertionEnabled={canInsertChord}
+            onInsertChord={insertChord}
+          />
 
           <section class="card editor-panel" aria-labelledby="sections-heading">
             <div class="card-head">

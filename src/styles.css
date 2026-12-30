@@ -1149,6 +1149,165 @@ input[aria-invalid='true'] {
   --marker: var(--marker-gray);
 }
 
+/* Chord panels */
+
+.chord-panel {
+  min-width: 0;
+}
+
+.chord-panel-heading {
+  margin: 0;
+}
+
+.chord-panel-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 54px;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chord-panel-chevron {
+  flex: 0 0 auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-left: 0.15rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.chord-panel-chevron.is-collapsed {
+  transform: rotate(-45deg);
+}
+
+.chord-panel-body {
+  padding: 0 1rem 1rem;
+}
+
+.chord-panel-empty {
+  margin: 0;
+}
+
+.chord-panel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chord-panel-chip {
+  padding-inline: 0.85rem;
+  font-family: var(--font-mono);
+  font-weight: 750;
+}
+
+.chord-panel-hint {
+  margin: 0.65rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.chord-panel--editor {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 20;
+  transition:
+    box-shadow 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.chord-panel--editor.is-stuck {
+  border-color: var(--line-strong);
+  background: var(--paper-strong);
+  box-shadow: 0 18px 40px -26px rgba(20, 31, 27, 0.58);
+}
+
+.chord-panel--view {
+  margin-bottom: 1rem;
+}
+
+.chord-panel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+}
+
+.chord-panel-grid--piano {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.chord-panel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper-strong);
+}
+
+.chord-panel-card-name {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.chord-panel-card-visual {
+  display: grid;
+  min-width: 0;
+  min-height: 7rem;
+  place-items: center;
+  padding: 0.35rem 0.2rem 0.1rem;
+}
+
+.chord-panel-card-visual .fret-diagram {
+  max-width: 8rem;
+}
+
+.chord-panel-card-visual .piano-keyboard {
+  min-width: 0 !important;
+}
+
+.chord-panel-card-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.chord-panel-card-status {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  background: #fff2d6;
+  color: #6b470a;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 /* Chord dialog */
 
 .chord-dialog {
@@ -1769,6 +1928,15 @@ input[aria-invalid='true'] {
     text-decoration: underline;
   }
 
+  .chord-panel-toggle:hover {
+    background: var(--accent-soft);
+  }
+
+  .chord-panel-card-name:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
   .piano-keyboard--interactive .piano-key:hover .piano-key-main,
   .piano-keyboard--interactive .piano-key:hover .piano-black-main {
     stroke: var(--accent);
@@ -1858,6 +2026,18 @@ input[aria-invalid='true'] {
 
   .editor-preview {
     position: static;
+  }
+
+  .chord-panel--editor {
+    top: 0.5rem;
+  }
+
+  .chord-panel-body {
+    padding: 0 0.85rem 0.85rem;
+  }
+
+  .chord-panel-toggle {
+    padding-inline: 0.85rem;
   }
 
   .playlist-header {
