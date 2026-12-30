@@ -86,3 +86,25 @@ export function wrapSelectionWithColor(
   };
 }
 
+export function insertChordAtSelection(
+  value: string,
+  start: number,
+  end: number,
+  chord: string,
+): MarkupEdit {
+  const [from, to] = normalizeSelection(value, start, end);
+  const token = chord.trim();
+  if (!token) {
+    return { value, selectionStart: from, selectionEnd: to };
+  }
+
+  const inserted = `[${token}]`;
+  const nextValue = `${value.slice(0, from)}${inserted}${value.slice(to)}`;
+  const caret = from + inserted.length;
+
+  return {
+    value: nextValue,
+    selectionStart: caret,
+    selectionEnd: caret,
+  };
+}
