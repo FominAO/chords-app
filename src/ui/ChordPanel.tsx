@@ -70,6 +70,7 @@ function ChordPanelFrame({ id, children, sticky = false }: ChordPanelFrameProps)
     'chord-panel',
     sticky ? 'chord-panel--editor' : 'chord-panel--view',
     stuck ? 'is-stuck' : '',
+    open ? '' : 'is-collapsed',
   ]
     .filter(Boolean)
     .join(' ');

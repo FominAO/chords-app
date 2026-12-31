@@ -1932,6 +1932,11 @@ input[aria-invalid='true'] {
     background: var(--accent-soft);
   }
 
+  .chord-panel--editor.is-stuck.is-collapsed .chord-panel-toggle:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
   .chord-panel-card-name:hover {
     border-color: var(--accent);
     background: var(--accent-soft);
@@ -2038,6 +2043,27 @@ input[aria-invalid='true'] {
 
   .chord-panel-toggle {
     padding-inline: 0.85rem;
+  }
+
+  .chord-panel--editor.is-stuck.is-collapsed {
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .chord-panel--editor.is-stuck.is-collapsed .chord-panel-toggle {
+    width: auto;
+    min-height: 44px;
+    gap: 0.4rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper-strong);
+    box-shadow: 0 14px 32px -20px rgba(31, 42, 38, 0.55);
+    font-size: 0.95rem;
   }
 
   .playlist-header {
