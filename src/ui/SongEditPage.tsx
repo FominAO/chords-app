@@ -335,16 +335,19 @@ export function SongEditPage({
   }, []);
 
   useEffect(() => {
+    const isBodyTextarea = (
+      target: EventTarget | null,
+    ): target is HTMLTextAreaElement =>
+      target instanceof HTMLTextAreaElement &&
+      target.classList.contains('section-body-input');
+
     const handleFocusIn = (event: FocusEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) {
         return;
       }
 
-      if (
-        target instanceof HTMLTextAreaElement &&
-        target.classList.contains('section-body-input')
-      ) {
+      if (isBodyTextarea(target)) {
         const sectionId = target.closest<HTMLElement>('.section-editor')
           ?.dataset.sectionId;
         if (sectionId) {
@@ -361,29 +364,38 @@ export function SongEditPage({
       clearActiveBody();
     };
 
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) {
+    let focusOutTimer: number | null = null;
+    const handleFocusOut = (event: FocusEvent) => {
+      if (!isBodyTextarea(event.target)) {
+        return;
+      }
+      if (focusOutTimer !== null) {
+        window.clearTimeout(focusOutTimer);
+      }
+      focusOutTimer = window.setTimeout(() => {
+        focusOutTimer = null;
+        const active = document.activeElement;
+        if (isBodyTextarea(active)) {
+          return;
+        }
+        if (
+          active instanceof Element &&
+          active.closest('.chord-panel--editor')
+        ) {
+          return;
+        }
         clearActiveBody();
-        return;
-      }
-      if (target.closest('.chord-panel--editor')) {
-        return;
-      }
-      if (
-        target instanceof HTMLTextAreaElement &&
-        target.classList.contains('section-body-input')
-      ) {
-        return;
-      }
-      clearActiveBody();
+      }, 0);
     };
 
     document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('pointerdown', handlePointerDown, true);
+    document.addEventListener('focusout', handleFocusOut);
     return () => {
       document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('pointerdown', handlePointerDown, true);
+      document.removeEventListener('focusout', handleFocusOut);
+      if (focusOutTimer !== null) {
+        window.clearTimeout(focusOutTimer);
+      }
     };
   }, [clearActiveBody]);
 
@@ -508,6 +520,8 @@ export function SongEditPage({
       return;
     }
 
+    const scrollTop = target.textarea.scrollTop;
+    const scrollLeft = target.textarea.scrollLeft;
     const edit = insertChordAtSelection(
       section.body,
       target.textarea.selectionStart,
@@ -530,8 +544,12 @@ export function SongEditPage({
       if (!textarea.isConnected) {
         return;
       }
-      textarea.focus();
+      if (document.activeElement !== textarea) {
+        textarea.focus({ preventScroll: true });
+      }
       textarea.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+      textarea.scrollTop = scrollTop;
+      textarea.scrollLeft = scrollLeft;
     });
   };
 

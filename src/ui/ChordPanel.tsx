@@ -38,8 +38,14 @@ function ChordPanelFrame({ id, children, sticky = false }: ChordPanelFrameProps)
     }
 
     let frame: number | null = null;
+    const viewport = window.visualViewport;
     const updateStuck = () => {
       frame = null;
+      const viewportTop = Math.max(0, viewport?.offsetTop ?? 0);
+      panel.style.setProperty(
+        '--chord-panel-visual-top',
+        `${viewportTop}px`,
+      );
       const top = Number.parseFloat(window.getComputedStyle(panel).top);
       setStuck(
         Number.isFinite(top) &&
@@ -55,6 +61,8 @@ function ChordPanelFrame({ id, children, sticky = false }: ChordPanelFrameProps)
     updateStuck();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
     window.addEventListener('resize', scheduleUpdate);
+    viewport?.addEventListener('resize', scheduleUpdate);
+    viewport?.addEventListener('scroll', scheduleUpdate);
 
     return () => {
       if (frame !== null) {
@@ -62,6 +70,9 @@ function ChordPanelFrame({ id, children, sticky = false }: ChordPanelFrameProps)
       }
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
+      viewport?.removeEventListener('resize', scheduleUpdate);
+      viewport?.removeEventListener('scroll', scheduleUpdate);
+      panel.style.removeProperty('--chord-panel-visual-top');
     };
   }, [sticky]);
 
@@ -134,6 +145,16 @@ export function EditorChordPanel({
                 key={token}
                 disabled={!insertionEnabled}
                 aria-label={`Вставить аккорд ${token}`}
+                onPointerDown={(event) => {
+                  if (event.isPrimary && event.button === 0) {
+                    event.preventDefault();
+                  }
+                }}
+                onMouseDown={(event) => {
+                  if (event.button === 0) {
+                    event.preventDefault();
+                  }
+                }}
                 onClick={() => onInsertChord(token)}
               >
                 {token}

@@ -1220,7 +1220,10 @@ input[aria-invalid='true'] {
 
 .chord-panel--editor {
   position: sticky;
-  top: 0.75rem;
+  top: calc(
+    0.75rem + env(safe-area-inset-top, 0px) +
+      var(--chord-panel-visual-top, 0px)
+  );
   z-index: 20;
   transition:
     box-shadow 0.15s ease,
@@ -2034,7 +2037,10 @@ input[aria-invalid='true'] {
   }
 
   .chord-panel--editor {
-    top: 0.5rem;
+    top: calc(
+      0.5rem + env(safe-area-inset-top, 0px) +
+        var(--chord-panel-visual-top, 0px)
+    );
   }
 
   .chord-panel-body {
