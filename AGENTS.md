@@ -16,18 +16,19 @@ This file is self-contained; no external playbook is required.
   navigation on song pages, plus JSON export/import of one song or the whole library (songs and
   playlists, no user settings, copies on normalized title/artist collision), and a chord panel in
   the editor and view (unique chords, cursor insertion, collapsible sticky editor island,
-  transposed diagrams for the selected instrument). Audio is not part of v1.
+  transposed diagrams for the selected instrument), plus case-insensitive song search by
+  title/artist in the library and in the playlist add-songs list. Audio is not part of v1.
 - Stack: Preact 11.3.0, TypeScript 6.0.3, Vite 8.4.6, vite-plugin-pwa 2.0.0, idb 8.0.4,
   Vitest 5.1.2, fake-indexeddb 6.2.9, and ESLint 10. Keep TypeScript on 6.0.x while
   `typescript-eslint@8.79` requires `<6.1`. Target platforms are Android Chrome/Edge and desktop
   Chromium; there is no backend.
 - Layout: `src/domain` (types, keys, chords, markup, sheet layout, defaults/validation,
-  `chordLibrary.ts`, `chordPanel.ts`, generated `builtinVoicings.ts`, `playlist.ts`,
+  `chordLibrary.ts`, `chordPanel.ts`, `search.ts`, generated `builtinVoicings.ts`, `playlist.ts`,
   `transfer.ts`), `src/data` (IndexedDB schema and repositories, including
   `playlistRepository.ts` and `transferRepository.ts`), `src/ui` (hash router, pages,
-  `PlaylistsPage`, `PlaylistPage`, `SongSheet`, `ChordPanel`, markup helpers, `ChordDialog`,
-  `ChordVoicingEditor`, `FretDiagram`, `PianoKeyboard`, `transferFiles.ts`), with co-located
-  `*.test.ts`.
+  `PlaylistsPage`, `PlaylistPage`, `SongSheet`, `ChordPanel`, `SongSearch`, markup helpers,
+  `ChordDialog`, `ChordVoicingEditor`, `FretDiagram`, `PianoKeyboard`, `transferFiles.ts`), with
+  co-located `*.test.ts`.
   `scripts/generate-builtin-voicings.mjs` is the dev-only deterministic generator for
   `builtinVoicings.ts`; do not hand-edit generated output. PWA configuration lives in
   `vite.config.ts`; icons are in `public/icons`. The committed `docs/` directory is a generated
@@ -36,11 +37,11 @@ This file is self-contained; no external playbook is required.
   `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:watch`, and `npm run check`
   (typecheck → lint → tests → build). `package-lock.json` is committed. No CI exists. If npm fails
   with ENOSPC, point `npm_config_cache`, `TMP`, and `TEMP` at a drive with free space.
-- Automated tests (69 tests in 16 files) cover chord lookup, fallback, mutations and geometry,
-  chord panel collection and insertion helpers, playlist ordering and navigation, JSON transfer
-  validation and import planning, routing, domain logic, and IndexedDB repositories; there is no
-  automated UI/E2E runner yet. Manual browser smoke checks use the production preview; report what
-  was not verified.
+- Automated tests (76 tests in 17 files) cover chord lookup, fallback, mutations and geometry,
+  chord panel collection and insertion helpers, song search filtering, playlist ordering and
+  navigation, JSON transfer validation and import planning, routing, domain logic, and IndexedDB
+  repositories; there is no automated UI/E2E runner yet. Manual browser smoke checks use the
+  production preview; report what was not verified.
 - Git: `main` is the base branch and `origin` points to the GitHub repository; do not push, merge,
   or deploy without an explicit request. Use `feat/<kebab-name>`, `ref/<kebab-name>`, or
   `fix/<kebab-name>` branches. Base new work on the branch the user names; otherwise use the current
