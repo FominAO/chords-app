@@ -15,6 +15,7 @@ import {
   renamePlaylist,
   validatePlaylistName,
 } from '../domain/playlist';
+import { filterSongsBySearch } from '../domain/search';
 import type { Playlist, Song } from '../domain/types';
 import {
   libraryHref,
@@ -22,6 +23,7 @@ import {
   playlistSongHref,
   playlistsHref,
 } from './router';
+import { SongSearch } from './SongSearch';
 
 interface PlaylistPageProps {
   db: AppDatabase;
@@ -47,6 +49,7 @@ export function PlaylistPage({ db, playlistId }: PlaylistPageProps) {
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const busyRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -241,6 +244,10 @@ export function PlaylistPage({ db, playlistId }: PlaylistPageProps) {
   const currentSong = currentSongId ? songMap.get(currentSongId) : undefined;
   const availableSongs = songs.filter(
     (song) => !playlist.songIds.includes(song.id),
+  );
+  const filteredAvailableSongs = filterSongsBySearch(
+    availableSongs,
+    searchQuery,
   );
 
   return (
@@ -446,27 +453,38 @@ export function PlaylistPage({ db, playlistId }: PlaylistPageProps) {
         ) : availableSongs.length === 0 ? (
           <p class="muted">Все песни из библиотеки уже в плейлисте.</p>
         ) : (
-          <ul class="playlist-add-list">
-            {availableSongs.map((song) => (
-              <li class="playlist-add-row" key={song.id}>
-                <div class="playlist-song-info">
-                  <p class="playlist-song-title">{song.title}</p>
-                  {song.artist && (
-                    <p class="song-artist">{song.artist}</p>
-                  )}
-                </div>
-                <button
-                  class="btn btn--secondary"
-                  type="button"
-                  aria-label={`Добавить песню «${song.title}» в плейлист`}
-                  disabled={busy}
-                  onClick={() => void addSong(song.id)}
-                >
-                  Добавить
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <SongSearch
+              id="playlist-add-search"
+              query={searchQuery}
+              onQueryChange={setSearchQuery}
+              resultCount={filteredAvailableSongs.length}
+              totalCount={availableSongs.length}
+            />
+            {filteredAvailableSongs.length > 0 && (
+              <ul class="playlist-add-list">
+                {filteredAvailableSongs.map((song) => (
+                  <li class="playlist-add-row" key={song.id}>
+                    <div class="playlist-song-info">
+                      <p class="playlist-song-title">{song.title}</p>
+                      {song.artist && (
+                        <p class="song-artist">{song.artist}</p>
+                      )}
+                    </div>
+                    <button
+                      class="btn btn--secondary"
+                      type="button"
+                      aria-label={`Добавить песню «${song.title}» в плейлист`}
+                      disabled={busy}
+                      onClick={() => void addSong(song.id)}
+                    >
+                      Добавить
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
     </div>

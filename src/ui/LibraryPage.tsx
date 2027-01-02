@@ -11,8 +11,10 @@ import {
   createLibraryEnvelope,
   type TransferImportResult,
 } from '../domain/transfer';
+import { filterSongsBySearch } from '../domain/search';
 import type { Song } from '../domain/types';
 import { editSongHref, navigate, songHref } from './router';
+import { SongSearch } from './SongSearch';
 import {
   downloadJsonFile,
   libraryExportFileName,
@@ -76,6 +78,7 @@ export function LibraryPage({ db }: LibraryPageProps) {
   const [transferBusy, setTransferBusy] = useState(false);
   const [transferMessage, setTransferMessage] = useState<string | null>(null);
   const [transferError, setTransferError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -190,6 +193,8 @@ export function LibraryPage({ db }: LibraryPageProps) {
       setTransferBusy(false);
     }
   };
+
+  const filteredSongs = filterSongsBySearch(songs, searchQuery);
 
   return (
     <div class="library-page">
@@ -359,6 +364,18 @@ export function LibraryPage({ db }: LibraryPageProps) {
         </p>
       )}
 
+      {!loading && !loadError && songs.length > 0 && (
+        <div class="card library-search">
+          <SongSearch
+            id="library-search"
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            resultCount={filteredSongs.length}
+            totalCount={songs.length}
+          />
+        </div>
+      )}
+
       {!loading && !loadError && songs.length === 0 && (
         <div class="card empty-state">
           <h2>Пока нет песен</h2>
@@ -382,9 +399,9 @@ export function LibraryPage({ db }: LibraryPageProps) {
         </p>
       )}
 
-      {!loading && !loadError && songs.length > 0 && (
+      {!loading && !loadError && filteredSongs.length > 0 && (
         <ul class="song-grid" aria-label="Список песен">
-          {songs.map((song) => {
+          {filteredSongs.map((song) => {
             const chips = songSummary(song);
             const deleting = deletingId === song.id;
 
